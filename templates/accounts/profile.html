@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Profile | Community Book Exchange Hub{% endblock %}
+
+{% block content %}
+<section class="profile-grid">
+    <div class="card profile-summary">
+        <div class="avatar-preview-wrap">
+            {% if profile.profile_image %}
+                <img src="{{ profile.profile_image.url }}" alt="{{ user.username }} avatar" class="avatar-lg">
+            {% else %}
+                <img src="{% static 'images/default-avatar.svg' %}" alt="Default avatar" class="avatar-lg">
+            {% endif %}
+        </div>
+        <h2>{{ user.get_full_name|default:user.username }}</h2>
+        <p class="muted">@{{ user.username }}</p>
+        <p class="muted">{{ user.email }}</p>
+        <p class="badge badge-available">{{ profile.housing_block|default:"PG Hostel Block A" }}</p>
+    </div>
+
+    <div class="card form-card">
+        <h1>Update Profile &amp; Avatar</h1>
+        <p class="subtitle">Upload or replace your avatar using JPG, JPEG, PNG, or WEBP (maximum 2 MB).</p>
+
+        <form method="post" enctype="multipart/form-data" class="styled-form">
+            {% csrf_token %}
+
+            {% if user_form.non_field_errors or profile_form.non_field_errors %}
+                <div class="alert alert-error">
+                    {% for error in user_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                    {% for error in profile_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                </div>
+            {% endif %}
+
+            {% for field in user_form %}
+                <div class="form-group {% if field.errors %}has-error{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }} <span class="required-star">*</span></label>
+                    {{ field }}
+                    {% for error in field.errors %}
+                        <span class="error-msg">{{ error }}</span>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            {% for field in profile_form %}
+                <div class="form-group {% if field.errors %}has-error{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                        <small class="help-text">{{ field.help_text }}</small>
+                    {% endif %}
+                    {% for error in field.errors %}
+                        <span class="error-msg">{{ error }}</span>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

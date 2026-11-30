@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block title %}Access Denied | Community Book Exchange Hub{% endblock %}
+
+{% block content %}
+<section class="card empty-state">
+    <h1>403 &mdash; Permission Denied</h1>
+    <p>Only the listing owner or staff may modify or delete this book entry.</p>
+    <a href="{% url 'books:book_list' %}" class="btn btn-primary">Return to Catalog</a>
+</section>
+{% endblock %}

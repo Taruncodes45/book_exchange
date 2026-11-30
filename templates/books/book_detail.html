@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ book.title }} | Community Book Exchange Hub{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'books:book_list' %}">&larr; Back to Book Catalog</a>
+</div>
+
+<article class="card detail-card">
+    <div class="detail-header">
+        <div>
+            <span class="badge {{ book.badge_class }}">{{ book.get_availability_status_display }}</span>
+            <h1>{{ book.title }}</h1>
+            <p class="subtitle">by <strong>{{ book.author }}</strong></p>
+        </div>
+        {% if can_manage %}
+            <div class="detail-actions">
+                <a href="{% url 'books:book_update' book.pk %}" class="btn btn-secondary">Edit Listing</a>
+                <a href="{% url 'books:book_delete' book.pk %}" class="btn btn-danger">Delete</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="detail-meta-grid">
+        <div class="detail-stat">
+            <span class="stat-label">ISBN</span>
+            <strong>{{ book.isbn }}</strong>
+        </div>
+        <div class="detail-stat">
+            <span class="stat-label">Edition</span>
+            <strong>Edition {{ book.edition }}</strong>
+        </div>
+        <div class="detail-stat">
+            <span class="stat-label">Copies</span>
+            <strong>{{ book.copy_count }} cop{{ book.copy_count|pluralize:"y,ies" }}</strong>
+        </div>
+        <div class="detail-stat">
+            <span class="stat-label">Condition</span>
+            <strong>{{ book.get_condition_display }}</strong>
+        </div>
+    </div>
+
+    <div class="detail-body">
+        <h2>Book Notes &amp; Exchange Details</h2>
+        <p class="preserve-lines">{{ book.description }}</p>
+    </div>
+
+    {% if can_manage and status_form %}
+        <div class="quick-status-box">
+            <h3>Quick Availability Update</h3>
+            <form method="post" action="{% url 'books:book_update_status' book.pk %}" class="quick-status-form">
+                {% csrf_token %}
+                {{ status_form.availability_status }}
+                <button type="submit" class="btn btn-primary btn-sm">Update Status</button>
+            </form>
+        </div>
+    {% endif %}
+
+    <div class="detail-footer">
+        <div class="owner-chip">
+            {% if book.owner.profile.profile_image %}
+                <img src="{{ book.owner.profile.profile_image.url }}" alt="{{ book.owner.username }}" class="avatar-sm">
+            {% else %}
+                <img src="{% static 'images/default-avatar.svg' %}" alt="Default avatar" class="avatar-sm">
+            {% endif %}
+            <div>
+                <span class="muted">Listed by <strong>{{ book.owner.get_full_name|default:book.owner.username }}</strong> ({{ book.owner.profile.housing_block|default:"PG Hostel" }})</span>
+                <small class="muted block">Last updated {{ book.updated_at|date:"M d, Y H:i" }}</small>
+            </div>
+        </div>
+    </div>
+</article>
+
+<section class="card inquiry-section">
+    <h2>Borrowing &amp; Swap Inquiries</h2>
+
+    {% if user.is_authenticated %}
+        {% if book.owner_id == user.id %}
+            <p class="muted">You own this listing. Incoming resident inquiries appear below.</p>
+        {% elif book.availability_status == 'borrowed' %}
+            <div class="alert alert-info">This book is currently marked as <strong>Borrowed</strong>. New inquiries are paused until its status returns to Available.</div>
+        {% else %}
+            <form method="post" action="{% url 'books:book_detail' book.pk %}" class="styled-form" id="inquiryForm">
+                {% csrf_token %}
+
+                {% if inquiry_form.errors %}
+                    <div class="alert alert-error" role="alert">
+                        <strong>Please correct the errors in your inquiry below:</strong>
+                    </div>
+                {% endif %}
+
+                <div class="form-grid">
+                    {% for field in inquiry_form %}
+                        <div class="form-group {% if field.name == 'message' %}full-span{% endif %} {% if field.errors %}has-error{% endif %}">
+                            <label for="{{ field.id_for_label }}">{{ field.label }} <span class="required-star">*</span></label>
+                            {{ field }}
+                            {% for error in field.errors %}
+                                <span class="error-msg">{{ error }}</span>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Send Borrowing / Swap Inquiry</button>
+                </div>
+            </form>
+        {% endif %}
+    {% else %}
+        <p class="muted">Please <a href="{% url 'accounts:login' %}?next={{ request.path }}">log in</a> or <a href="{% url 'accounts:register' %}">sign up</a> to submit a borrowing or swap inquiry.</p>
+    {% endif %}
+
+    {% if inquiries %}
+        <div class="inquiry-list">
+            <h3>{% if can_manage %}Received Inquiries ({{ inquiries|length }}){% else %}Your Sent Inquiries{% endif %}</h3>
+            {% for item in inquiries %}
+                <div class="inquiry-item">
+                    <div class="inquiry-meta">
+                        <span class="badge badge-reserved">{{ item.get_request_type_display }}</span>
+                        <strong>{{ item.requester_name }}</strong>
+                        <span class="muted">({{ item.requester_email }}) &bull; {{ item.preferred_duration_days }} days</span>
+                    </div>
+                    <p>{{ item.message }}</p>
+                    <small class="muted">Submitted {{ item.created_at|date:"M d, Y H:i" }}</small>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

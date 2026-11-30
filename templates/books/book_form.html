@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }} | Community Book Exchange Hub{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'books:book_list' %}">&larr; Back to Book Catalog</a>
+</div>
+
+<section class="form-wrapper">
+    <div class="card form-card">
+        <h1>{{ page_title }}</h1>
+        <p class="subtitle">Include valid ISBN-10 or ISBN-13, edition (1&ndash;50), copy count (1&ndash;100), and availability status.</p>
+
+        <form method="post" class="styled-form" id="bookForm">
+            {% csrf_token %}
+
+            {% if form.errors %}
+                <div class="alert alert-error" role="alert">
+                    <strong>Please correct the highlighted validation errors below:</strong>
+                </div>
+            {% endif %}
+
+            <div class="form-grid">
+                {% for field in form %}
+                    <div class="form-group {% if field.name == 'description' or field.name == 'title' %}full-span{% endif %} {% if field.errors %}has-error{% endif %}">
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}{% if field.field.required %} <span class="required-star">*</span>{% endif %}
+                        </label>
+                        {{ field }}
+                        {% if field.help_text %}
+                            <small class="help-text">{{ field.help_text }}</small>
+                        {% endif %}
+                        {% for error in field.errors %}
+                            <span class="error-msg">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+                <a href="{% if is_edit %}{% url 'books:book_detail' book.pk %}{% else %}{% url 'books:book_list' %}{% endif %}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const isbnInput = document.getElementById('id_isbn');
+    if (!isbnInput) return;
+
+    function validateIsbnField() {
+        isbnInput.setCustomValidity('');
+        const raw = isbnInput.value.replace(/[\s-]+/g, '').toUpperCase();
+        if (!raw) return;
+
+        let valid = false;
+        if (/^\d{9}[\dX]$/.test(raw)) {
+            let sum = 0;
+            for (let i = 0; i < 10; i++) {
+                const digit = raw[i] === 'X' ? 10 : Number(raw[i]);
+                sum += (10 - i) * digit;
+            }
+            valid = sum % 11 === 0;
+        } else if (/^(978|979)\d{10}$/.test(raw)) {
+            let sum = 0;
+            for (let i = 0; i < 13; i++) {
+                sum += Number(raw[i]) * (i % 2 === 0 ? 1 : 3);
+            }
+            valid = sum % 10 === 0;
+        }
+
+        if (!valid) {
+            isbnInput.setCustomValidity('Enter a valid ISBN-10 or ISBN-13 checksum.');
+        }
+    }
+
+    isbnInput.addEventListener('input', validateIsbnField);
+});
+</script>
+{% endblock %}
