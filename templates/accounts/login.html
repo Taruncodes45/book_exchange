@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Login | Community Book Exchange Hub{% endblock %}
+
+{% block content %}
+<section class="auth-wrapper">
+    <div class="card form-card">
+        <h1>Resident Login</h1>
+        <p class="subtitle">Sign in to list books, update availability, and submit borrowing inquiries.</p>
+
+        <form method="post" class="styled-form">
+            {% csrf_token %}
+            {% if request.GET.next %}
+                <input type="hidden" name="next" value="{{ request.GET.next }}">
+            {% endif %}
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-error">
+                    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                <div class="form-group {% if field.errors %}has-error{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }} <span class="required-star">*</span></label>
+                    {{ field }}
+                    {% for error in field.errors %}
+                        <span class="error-msg">{{ error }}</span>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="btn btn-primary btn-block">Login</button>
+        </form>
+
+        <p class="form-footer">New resident? <a href="{% url 'accounts:register' %}">Register here</a>.</p>
+    </div>
+</section>
+{% endblock %}

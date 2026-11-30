@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Book Listing | Community Book Exchange Hub{% endblock %}
+
+{% block content %}
+<section class="auth-wrapper">
+    <div class="card form-card">
+        <h1>Confirm Listing Removal</h1>
+        <p class="subtitle">Are you sure you want to permanently remove this book listing?</p>
+
+        <div class="delete-summary">
+            <p><strong>Title:</strong> {{ book.title }}</p>
+            <p><strong>Author:</strong> {{ book.author }}</p>
+            <p><strong>ISBN:</strong> {{ book.isbn }}</p>
+            <p><strong>Status:</strong> {{ book.get_availability_status_display }}</p>
+        </div>
+
+        <form method="post" class="form-actions">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Yes, Delete Listing</button>
+            <a href="{% url 'books:book_detail' book.pk %}" class="btn btn-outline">Cancel</a>
+        </form>
+    </div>
+</section>
+{% endblock %}
